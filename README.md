@@ -2,6 +2,8 @@
 
 A Django REST Framework API for managing warehouse locations, pallets, shuttle status, user roles, and warehouse occupancy history.
 
+The backend provides JWT authentication, role-based access control, pallet loading and unloading, pallet reloading, and daily warehouse occupancy snapshots.
+
 ## Technology Stack
 
 - Python 3.10.8
@@ -23,11 +25,9 @@ A Django REST Framework API for managing warehouse locations, pallets, shuttle s
 ### 1. Clone the repository
 
 ```bash
-git clone &lt;BACKEND_REPOSITORY_URL&gt;
+git clone https://github.com/arbaazmakandar/warehouse-api.git
 cd warehouse-api
 ```
-
-Replace `&lt;BACKEND_REPOSITORY_URL&gt;` with the backend repository URL.
 
 ### 2. Create and activate a virtual environment
 
@@ -52,31 +52,31 @@ Create your local environment file:
 cp .env.example .env
 ```
 
-Update `.env` with a secure Django secret key and the required demo account passwords.
+Update `.env` with a secure Django secret key and separate passwords for the demo accounts.
 
 Required environment variables:
 
-| Variable                   | Purpose                                  |
-| -------------------------- | ---------------------------------------- |
-| `DJANGO_SECRET_KEY`        | Django secret key                        |
-| `DJANGO_DEBUG`             | Enable or disable debug mode             |
-| `DJANGO_ALLOWED_HOSTS`     | Comma-separated allowed hostnames        |
-| `CORS_ALLOWED_ORIGINS`     | Comma-separated allowed frontend origins |
-| `EVAL_ADMIN_USERNAME`      | Admin demo username                      |
-| `EVAL_ADMIN_PASSWORD`      | Admin demo password                      |
-| `EVAL_AUDITOR_USERNAME`    | Auditor demo username                    |
-| `EVAL_AUDITOR_PASSWORD`    | Auditor demo password                    |
-| `EVAL_TECHNICIAN_USERNAME` | Technician demo username                 |
-| `EVAL_TECHNICIAN_PASSWORD` | Technician demo password                 |
-| `SQLITE_PATH`              | Optional SQLite database file path       |
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SECRET_KEY` | Django secret key |
+| `DJANGO_DEBUG` | Enable or disable debug mode |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
+| `EVAL_ADMIN_USERNAME` | Admin demo username |
+| `EVAL_ADMIN_PASSWORD` | Admin demo password |
+| `EVAL_AUDITOR_USERNAME` | Auditor demo username |
+| `EVAL_AUDITOR_PASSWORD` | Auditor demo password |
+| `EVAL_TECHNICIAN_USERNAME` | Technician demo username |
+| `EVAL_TECHNICIAN_PASSWORD` | Technician demo password |
+| `SQLITE_PATH` | Optional SQLite database file path |
 
-Use the following demo usernames:
+The default demo usernames are:
 
 - `demo_admin`
 - `demo_auditor`
 - `demo_technician`
 
-Set separate passwords for each account. Do not commit `.env` or publish demo passwords.
+Set a separate password for each account. Never commit `.env` or publish demo passwords.
 
 ### 5. Apply database migrations
 
@@ -90,97 +90,226 @@ python manage.py migrate --noinput
 python manage.py seed_demo_data
 ```
 
-The seed command creates or updates the configured demo users and initializes reproducible warehouse demo data. It is safe to run again.
+This command creates or updates the configured demo users and initializes reproducible warehouse demo data. It can be run again when resetting the evaluation environment.
 
-### 7. Start the development server
+### 7. Run system checks
+
+```bash
+python manage.py check
+```
+
+### 8. Start the development server
 
 ```bash
 python manage.py runserver 127.0.0.1:8000 --noreload
 ```
 
-The API will be available at:
+The backend will be available at:
 
 `http://127.0.0.1:8000/`
 
 ## Health Check
 
-```http
-GET /health/
-```
+**Endpoint:** `GET /health/`
 
 Returns the application and database health status.
+
+Example:
+
+```bash
+curl http://127.0.0.1:8000/health/
+```
 
 ## API Endpoints
 
 All API endpoints below are relative to `/api/`.
 
-| Method    | Endpoint              | Description                           |
-| --------- | --------------------- | ------------------------------------- |
-| POST      | `/auth/login/`        | Obtain JWT authentication tokens      |
-| GET       | `/auth/who-am-i/`     | Get the authenticated user's details  |
-| GET       | `/locations/`         | List warehouse locations              |
-| GET       | `/pallets/`           | List pallets                          |
-| POST      | `/pallets/load/`      | Load a pallet into a storage location |
-| POST      | `/pallets/unload/`    | Unload a pallet and return it to A1   |
-| GET       | `/shuttle/`           | Get shuttle status                    |
-| GET       | `/warehouse_history/` | View warehouse occupancy history      |
-| GET       | `/users/`             | List users (Admin only)               |
-| POST      | `/users/`             | Create a user (Admin only)            |
-| GET       | `/users/&lt;id&gt;/`  | Retrieve a user (Admin only)          |
-| PUT/PATCH | `/users/&lt;id&gt;/`  | Update a user (Admin only)            |
-| DELETE    | `/users/&lt;id&gt;/`  | Delete a user (Admin only)            |
+### Authentication
 
-Authenticated endpoints require a valid access token:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/login/` | Obtain access and refresh tokens |
+| POST | `/auth/token/refresh/` | Obtain a new access token |
+| POST | `/auth/logout/` | Blacklist a refresh token |
+| GET | `/auth/who-am-i/` | Get the authenticated user's details |
+
+### Warehouse Operations
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/locations/` | List warehouse locations |
+| GET | `/pallets/` | List pallets |
+| POST | `/pallets/load/` | Load or reload a pallet |
+| POST | `/pallets/unload/` | Unload a pallet and return it to A1 |
+| GET | `/shuttle/` | Get shuttle status |
+| GET | `/warehouse_history/` | View warehouse occupancy history |
+
+### User Management
+
+All user-management endpoints require Admin access.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/users/` | List users |
+| POST | `/users/` | Create a user |
+| GET | `/users/<id>/` | Retrieve a user |
+| PUT/PATCH | `/users/<id>/` | Update a user |
+| DELETE | `/users/<id>/` | Delete a user |
+
+## Authentication
+
+The API uses JSON Web Token (JWT) authentication through Simple JWT.
+
+### Token Lifetimes
+
+| Token | Lifetime |
+|---|---|
+| Access token | 5 minutes |
+| Refresh token | 1 day |
+
+### 1. Login
+
+**POST** `/api/auth/login/`
+
+Request:
+
+```json
+{
+  "username": "demo_admin",
+  "password": "your_demo_password"
+}
+```
+
+The response contains an access token and a refresh token.
+
+### 2. Access protected endpoints
+
+Include the access token in the request header:
 
 ```http
 Authorization: Bearer <access_token>
 ```
 
+### 3. Refresh an access token
+
+**POST** `/api/auth/token/refresh/`
+
+Request:
+
+```json
+{
+  "refresh": "<refresh_token>"
+}
+```
+
+Use the returned access token for subsequent authenticated requests.
+
+### 4. Logout
+
+**POST** `/api/auth/logout/`
+
+Request:
+
+```json
+{
+  "refresh": "<refresh_token>"
+}
+```
+
+The refresh token is blacklisted and cannot be used to obtain new access tokens.
 
 ## Roles and Permissions
 
-| Feature                          | Admin | Auditor | Technician |
-| -------------------------------- | ----- | ------- | ---------- |
-| View warehouse map and locations | Yes   | Yes     | Yes        |
-| View pallet details              | Yes   | Yes     | Yes        |
-| View shuttle status              | Yes   | Yes     | Yes        |
-| Load and unload pallets          | Yes   | No      | Yes        |
-| View occupancy history           | Yes   | Yes     | No         |
-| Manage users                     | Yes   | No      | No         |
+The system supports three user roles:
 
-Auditors have read-only access to warehouse history. User management is restricted to Admin users.
+| Feature | Admin | Auditor | Technician |
+|---|---|---|---|
+| View warehouse map and locations | Yes | Yes | Yes |
+| View pallet details | Yes | Yes | Yes |
+| View shuttle status | Yes | Yes | Yes |
+| Load and unload pallets | Yes | No | Yes |
+| View occupancy history | Yes | Yes | No |
+| Manage users | Yes | No | No |
+
+Additional access-control rules:
+
+- Auditors have read-only access to warehouse information and occupancy history.
+- Technicians can perform pallet loading and unloading operations.
+- Only Admin users can create, update, view, and delete users.
+- An Admin cannot change their own role, deactivate their own account, or delete their own account.
 
 ## Warehouse Layout
 
-The warehouse uses a 5 × 5 grid:
+The warehouse uses a 5 × 5 grid containing 25 locations.
 
-- `A1` is the transfer point.
+- `A1` is the designated transfer location.
 - The remaining 24 locations are storage locations.
 - Each storage location can contain at most one active pallet.
+- Pallets are moved to the transfer location when unloaded.
+
+## Pallet Operations
+
+### Loading
+
+A pallet can be loaded into an available storage location.
+
+The API validates:
+
+- Pallet number uniqueness.
+- Barcode uniqueness.
+- Location validity.
+- Storage location availability.
+- Whether the pallet is already in the warehouse.
+
+### Unloading
+
+When a pallet is unloaded:
+
+- Its status changes to `UNLOADED`.
+- Its location is set to the transfer location `A1`.
+- Its unloading timestamp is recorded.
+
+### Reloading
+
+An unloaded pallet can be loaded again using its existing pallet number and original barcode.
+
+The existing pallet record is reused rather than creating a duplicate record. Its location, product details, quantity, and loading timestamp are updated.
 
 ## Occupancy History
 
-The demo seed command initializes sample occupancy history.
+The system maintains daily snapshots of warehouse occupancy.
 
-To create the daily occupancy snapshot manually:
+To create the current day's occupancy snapshot:
 
 ```bash
 python manage.py create_occupancy_snapshot
 ```
 
-The snapshot command records the current occupied storage count and maintains a rolling history of up to seven days.
+To generate seven days of demo occupancy history:
+
+```bash
+python manage.py create_occupancy_snapshot --demo
+```
+
+To update today's existing snapshot with the current actual occupancy:
+
+```bash
+python manage.py create_occupancy_snapshot --force
+```
+
+The snapshot command maintains a rolling history of up to seven days.
 
 ## Database Configuration
 
 SQLite is used by default.
 
-To use a custom database file, set `SQLITE_PATH` in `.env`, for example:
+To use a custom database file, configure `SQLITE_PATH` in `.env`:
 
 ```env
 SQLITE_PATH=/absolute/path/to/warehouse.sqlite3
 ```
 
-For a fresh database, run migrations and seed demo data after configuring the environment.
+For a fresh database, apply migrations and run the demo seed command after configuring the environment.
 
 ## Security Notes
 
@@ -188,4 +317,5 @@ For a fresh database, run migrations and seed demo data after configuring the en
 - Use a strong, unique `DJANGO_SECRET_KEY`.
 - Set `DJANGO_DEBUG=False` in hosted environments.
 - Configure `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` for the deployment environment.
-- Demo accounts are intended for evaluation and should use disposable passwords.
+- Use separate, disposable passwords for evaluation accounts.
+- Do not expose refresh tokens or access tokens in public logs or repositories.
