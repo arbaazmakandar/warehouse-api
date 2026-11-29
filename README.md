@@ -133,8 +133,9 @@ All API endpoints below are relative to `/api/`.
 Authenticated endpoints require a valid access token:
 
 ```http
-Authorization: Bearer &lt;access_token&gt;
+Authorization: Bearer <access_token>
 ```
+
 
 ## Roles and Permissions
 
