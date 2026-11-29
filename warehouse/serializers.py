@@ -31,6 +31,18 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
         ]
         read_only_fields = ["id"]
+        
+    def to_internal_value(self, data):
+        data = data.copy()
+
+        if "role" in data and isinstance(data["role"], str):
+            data["role"] = data["role"].upper()
+
+        return super().to_internal_value(data)
+
+
+    def validate_role(self, value):
+        return value.upper()
 
     def create(self, validated_data):
         password = validated_data.pop("password")
