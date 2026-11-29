@@ -1,5 +1,9 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenBlacklistView,
+    TokenRefreshView,
+)
 
 from .views import (
 LocationListView,
@@ -15,7 +19,9 @@ UserDetailView,
 
 
 urlpatterns = [
+path("auth/token/refresh/",TokenRefreshView.as_view(),name="token-refresh"),
 path("auth/login/", TokenObtainPairView.as_view(), name="login"),
+path("auth/logout/", TokenBlacklistView.as_view(), name="logout"),
 path("auth/who-am-i/", WhoAmIView.as_view(), name="who-am-i"),
 path("locations/", LocationListView.as_view(), name="location-list"),
 path("pallets/", PalletListView.as_view(), name="pallet-list"),

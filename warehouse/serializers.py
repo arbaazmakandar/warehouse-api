@@ -103,12 +103,95 @@ class PalletSerializer(serializers.ModelSerializer):
             "unloaded_at",
         ]
 
+
+
 class LoadPalletSerializer(serializers.Serializer):
     pallet_number = serializers.CharField(max_length=50)
     barcode = serializers.CharField(max_length=100)
     product_name = serializers.CharField(max_length=200)
     quantity = serializers.IntegerField(min_value=1)
     location_code = serializers.CharField(max_length=2)
+
+    def validate_pallet_number(self, value):
+        existing_pallet = Pallet.objects.filter(
+            pallet_number=value
+        ).first()
+
+        if existing_pallet:
+            if existing_pallet.status == Pallet.Status.IN_WAREHOUSE:
+                raise serializers.ValidationError(
+                    "This pallet is already in the warehouse."
+                )
+
+            self.existing_pallet = existing_pallet
+
+        return value
+
+    def validate_barcode(self, value):
+        existing_barcode = Pallet.objects.filter(
+            barcode=value
+        ).first()
+
+        if existing_barcode:
+            if (
+                existing_barcode.pallet_number
+                != self.initial_data.get("pallet_number")
+            ):
+                raise serializers.ValidationError(
+                    "This barcode already belongs to another pallet."
+                )
+
+        existing_pallet = getattr(self, "existing_pallet", None)
+
+        if existing_pallet and existing_pallet.barcode != value:
+            raise serializers.ValidationError(
+                "This unloaded pallet must be reloaded using its original barcode."
+            )
+
+        return value
+
+    def validate_location_code(self, value):
+        value = value.upper()
+
+        if len(value) != 2:
+            raise serializers.ValidationError(
+                "Location code must be in the format 'B2' or 'C1'."
+            )
+
+        column = value[0]
+        row = value[1]
+
+        if column not in ["A", "B", "C", "D", "E"] or row not in "12345":
+            raise serializers.ValidationError(
+                "Invalid location code."
+            )
+
+        try:
+            location = Location.objects.get(
+                column=column,
+                row=int(row),
+            )
+        except Location.DoesNotExist:
+            raise serializers.ValidationError(
+                "Location does not exist."
+            )
+
+        if location.location_type == "TRANSFER":
+                raise serializers.ValidationError(
+                "Cannot load a pallet into the transfer location."
+            )
+
+        if Pallet.objects.filter(
+            location=location,
+            status=Pallet.Status.IN_WAREHOUSE,
+        ).exists():
+            raise serializers.ValidationError(
+                "This location is already occupied."
+            )
+
+        return value
+
+
 
 class UnloadPalletSerializer(serializers.Serializer):
     location_code = serializers.CharField(max_length=2)

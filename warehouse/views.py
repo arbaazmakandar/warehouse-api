@@ -79,15 +79,30 @@ class LoadPalletView(APIView):
                         "location_code": "This location is already occupied."
                     })
 
-                pallet = Pallet.objects.create(
-                    pallet_number=data["pallet_number"],
-                    barcode=data["barcode"],
-                    product_name=data["product_name"],
-                    quantity=data["quantity"],
-                    location=location,
-                    status=Pallet.Status.IN_WAREHOUSE,
-                    loaded_at=timezone.now()
-                )
+                pallet = Pallet.objects.filter(
+                    pallet_number=data["pallet_number"]
+                ).first()
+
+                if pallet:
+                    pallet.barcode = data["barcode"]
+                    pallet.product_name = data["product_name"]
+                    pallet.quantity = data["quantity"]
+                    pallet.location = location
+                    pallet.status = Pallet.Status.IN_WAREHOUSE
+                    pallet.loaded_at = timezone.now()
+                    pallet.unloaded_at = None
+                    pallet.save()
+                else:
+                    pallet = Pallet.objects.create(
+                        pallet_number=data["pallet_number"],
+                        barcode=data["barcode"],
+                        product_name=data["product_name"],
+                        quantity=data["quantity"],
+                        location=location,
+                        status=Pallet.Status.IN_WAREHOUSE,
+                        loaded_at=timezone.now(),
+                        unloaded_at=None,
+                    )
 
         except IntegrityError:
             raise ValidationError({
