@@ -1,0 +1,6 @@
+{
+  "setup_commands": [
+    "python manage.py seed_demo_data"
+  ],
+  "ready_path": "/health/"
+}
