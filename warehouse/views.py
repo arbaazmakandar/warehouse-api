@@ -41,6 +41,7 @@ class WhoAmIView(APIView):
 #List all pallets
 class PalletListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
+    # Django uses a SQL JOIN to fetch the pallets and their related locations together.
     queryset = Pallet.objects.select_related("location").all()
     serializer_class = PalletSerializer
 
@@ -78,6 +79,8 @@ class LoadPalletView(APIView):
                     raise ValidationError({
                         "location_code": "This location is already occupied."
                     })
+
+
 
                 pallet = Pallet.objects.filter(
                     pallet_number=data["pallet_number"]

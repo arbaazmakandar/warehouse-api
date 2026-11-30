@@ -18,8 +18,8 @@ class IsAdminOrTechnician(BasePermission):
     """
 
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
+        return ( request.user
+            and request.user.is_authenticated
             and request.user.role in ["ADMIN", "TECHNICIAN"]
         )
 class IsAdminOrAuditor(BasePermission):
@@ -28,7 +28,7 @@ class IsAdminOrAuditor(BasePermission):
     """
 
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
+        return ( request.user
+            and request.user.is_authenticated
             and request.user.role in ["ADMIN", "AUDITOR"]
         )

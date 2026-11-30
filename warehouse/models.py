@@ -6,7 +6,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class User(AbstractUser):
-
+# Abstract user is a predefined class, common user fields are inherited
     ROLE = [
         ("ADMIN", "Admin"),
         ("AUDITOR", "Auditor"),
@@ -52,6 +52,7 @@ class Location(models.Model):
         choices=LOCATION_TYPES
     )
 
+# Meta is used for configuration
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -61,6 +62,7 @@ class Location(models.Model):
         ]
         ordering = ["row", "column"]
 
+#@property Used for calculation
     @property
     def code(self):
         return f"{self.column}{self.row}"
@@ -91,13 +93,15 @@ class Pallet(models.Model):
         max_length=200
     )
 
-    quantity = models.PositiveIntegerField()
+    quantity = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
 
+
+# If a Location is being referenced by a Pallet, Django prevents that Location from being deleted.
     location = models.ForeignKey(
         Location,
         on_delete=models.PROTECT,
-        null=True,
-        blank=True,
         related_name="pallets"
     )
 
@@ -116,7 +120,7 @@ class Pallet(models.Model):
         null=True,
         blank=True
     )
-
+# A warehouse location can have only ONE pallet whose status is IN_WAREHOUSE. except for A1 which has UNLOADED status
     class Meta:
         constraints = [
             models.UniqueConstraint(

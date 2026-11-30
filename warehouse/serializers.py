@@ -8,15 +8,15 @@ from .models import (
     Pallet,
     Shuttle,
     OccupancyHistory,
-    User,
 )
-
-
 
 
 class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
+
+        # Passwords will not be included in GET
         write_only=True,
+        # This means the password must be provided when creating a user through this serializer.
         required=True,
         validators=[validate_password]
     )
@@ -31,7 +31,9 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
         ]
         read_only_fields = ["id"]
-        
+
+
+# Uppercase to the incoming role value in JSON
     def to_internal_value(self, data):
         data = data.copy()
 
@@ -39,10 +41,6 @@ class UserSerializer(serializers.ModelSerializer):
             data["role"] = data["role"].upper()
 
         return super().to_internal_value(data)
-
-
-    def validate_role(self, value):
-        return value.upper()
 
     def create(self, validated_data):
         password = validated_data.pop("password")
@@ -91,8 +89,7 @@ class PalletSerializer(serializers.ModelSerializer):
 
     location_code = serializers.CharField(
         source="location.code",
-        read_only=True,
-        allow_null=True
+        read_only=True
     )
 
     class Meta:
@@ -114,8 +111,6 @@ class PalletSerializer(serializers.ModelSerializer):
             "loaded_at",
             "unloaded_at",
         ]
-
-
 
 class LoadPalletSerializer(serializers.Serializer):
     pallet_number = serializers.CharField(max_length=50)
@@ -202,8 +197,6 @@ class LoadPalletSerializer(serializers.Serializer):
             )
 
         return value
-
-
 
 class UnloadPalletSerializer(serializers.Serializer):
     location_code = serializers.CharField(max_length=2)
