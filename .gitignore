@@ -20,3 +20,6 @@ db.sqlite3-journal
 
 # macOS
 .DS_Store
+
+# Collected Django static files
+staticfiles/
