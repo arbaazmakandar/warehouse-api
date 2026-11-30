@@ -91,18 +91,30 @@ class Command(BaseCommand):
             self.stdout.write(f"{action} demo user: {username}")
 
         # 4. Create a demo shuttle without duplicating it
-        shuttle, created = Shuttle.objects.get_or_create(
-            identifier="DEMO-SHUTTLE-01",
-            defaults={
-                "status": "IDLE",
-                "battery_percentage": 100,
-            },
-        )
+            demo_shuttles = [
+                ("DEMO-SHUTTLE-01", "MOVING", 85),
+                ("DEMO-SHUTTLE-02", "MOVING", 50),
+                ("DEMO-SHUTTLE-03", "LOADING", 99),
+                ("DEMO-SHUTTLE-04", "LOADING", 70),
+                ("DEMO-SHUTTLE-05", "MAINTENANCE", 25),
+                ("DEMO-SHUTTLE-06", "UNLOADING", 35),
+                ("DEMO-SHUTTLE-07", "MAINTENANCE", 80),
+                ("DEMO-SHUTTLE-08", "IDLE", 95),
+            ]
 
-        self.stdout.write(
-            f"{'Created' if created else 'Existing'} demo shuttle: "
-            f"{shuttle.identifier}"
-        )
+            for identifier, status, battery in demo_shuttles:
+                shuttle, created = Shuttle.objects.get_or_create(
+                    identifier=identifier,
+                    defaults={
+                        "status": status,
+                        "battery_percentage": battery,
+                    },
+                )
+
+                self.stdout.write(
+                    f"{'Created' if created else 'Existing'} demo shuttle: "
+                    f"{identifier} ({status})"
+                )
 
         # 5. Create five demo pallets in available locations
         demo_pallets = [
@@ -111,6 +123,13 @@ class Command(BaseCommand):
             ("DEMO-PLT-003", "DEMO-BC-003", "Clothing", 100, "C1"),
             ("DEMO-PLT-004", "DEMO-BC-004", "Food Products", 75, "C2"),
             ("DEMO-PLT-005", "DEMO-BC-005", "Automobile Parts", 40, "D1"),
+            ("DEMO-PLT-006", "DEMO-BC-006", "Industrial Equipment", 60, "B3"),
+            ("DEMO-PLT-007", "DEMO-BC-007", "Raw Materials", 120, "D2"),
+            ("DEMO-PLT-008", "DEMO-BC-008", "Packaging Materials", 80, "D3"),
+            ("DEMO-PLT-009", "DEMO-BC-009", "Consumer Electronics", 45, "E1"),
+            ("DEMO-PLT-010", "DEMO-BC-010", "Medical Supplies", 35, "E2"),
+            ("DEMO-PLT-011", "DEMO-BC-011", "Sports Equipment", 55, "E3"),
+            ("DEMO-PLT-012", "DEMO-BC-012", "Automotive Components", 90, "E4"),
         ]
 
         for pallet_number, barcode, product_name, quantity, location_code in demo_pallets:
