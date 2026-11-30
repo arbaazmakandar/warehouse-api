@@ -173,23 +173,11 @@ class Command(BaseCommand):
 
         sample_occupancy = [10, 12, 14, 15, 17, 18, 5]
 
-        for days_ago, occupied_count in enumerate(reversed(sample_occupancy)):
+        for days_ago, occupied_count in enumerate(sample_occupancy):
             snapshot_date = today - timedelta(days=days_ago)
 
             if OccupancyHistory.objects.filter(date=snapshot_date).exists():
                 continue
-
-            # Today's value must reflect the actual warehouse state
-            if snapshot_date == today:
-                occupied_count = (
-                    Pallet.objects.filter(
-                        status=Pallet.Status.IN_WAREHOUSE,
-                        location__location_type="STORAGE",
-                    )
-                    .values("location")
-                    .distinct()
-                    .count()
-                )
 
             OccupancyHistory.objects.create(
                 date=snapshot_date,
