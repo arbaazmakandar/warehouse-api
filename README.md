@@ -266,13 +266,40 @@ The existing pallet record is reused rather than creating a duplicate record. It
 
 The system maintains daily snapshots of warehouse occupancy.
 
+### Manual Snapshot Creation
+
 To create the current day's occupancy snapshot roll 1 day ahead:
 
 ```bash
 python manage.py create_occupancy_snapshot
 ```
 
-For this a scheduler needs to be configured from backend hosted environment to trigger this command at a designated time everyday.
+### Automated Daily Scheduling
+
+A GitHub Actions workflow automatically executes this management command every day at **6:00 AM IST**.
+
+**Workflow:** `.github/workflows/daily-occupancy-snapshot.yml`
+
+**Schedule configuration:**
+
+```yaml
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+```
+
+GitHub Actions uses UTC, so `30 0` corresponds to 6:00 AM IST.
+
+The workflow:
+
+1. Checks out the backend repository.
+2. Sets up Python 3.10.
+3. Installs backend dependencies.
+4. Connects directly to the Neon PostgreSQL database using GitHub repository secrets.
+5. Executes `python manage.py create_occupancy_snapshot`.
+
+The workflow can also be triggered manually from the repository's **Actions** tab using the `workflow_dispatch` option.
 
 ## Database Configuration
 
