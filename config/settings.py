@@ -89,9 +89,8 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173"
-    ).split(",")
+        "CORS_ALLOWED_ORIGINS"
+        ).split(",")
     if origin.strip()
 ]
 
