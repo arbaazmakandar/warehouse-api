@@ -1,8 +1,6 @@
 # Warehouse Management System — Backend
 
-A Django REST Framework API for managing warehouse locations, pallets, shuttle status, user roles, and warehouse occupancy history.
-
-The backend provides JWT authentication, role-based access control, pallet loading and unloading, pallet reloading, and daily warehouse occupancy snapshots.
+A Django REST Framework API for managing warehouse occupancy, pallet operations, shuttle status, user management, and historical inventory tracking.
 
 ## Technology Stack
 
@@ -56,19 +54,19 @@ Update `.env` with a secure Django secret key and separate passwords for the dem
 
 Required environment variables:
 
-| Variable | Purpose |
-|---|---|
-| `DJANGO_SECRET_KEY` | Django secret key |
-| `DJANGO_DEBUG` | Enable or disable debug mode |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
-| `EVAL_ADMIN_USERNAME` | Admin demo username |
-| `EVAL_ADMIN_PASSWORD` | Admin demo password |
-| `EVAL_AUDITOR_USERNAME` | Auditor demo username |
-| `EVAL_AUDITOR_PASSWORD` | Auditor demo password |
-| `EVAL_TECHNICIAN_USERNAME` | Technician demo username |
-| `EVAL_TECHNICIAN_PASSWORD` | Technician demo password |
-| `SQLITE_PATH` | Optional SQLite database file path |
+| Variable                   | Purpose                                  |
+| -------------------------- | ---------------------------------------- |
+| `DJANGO_SECRET_KEY`        | Django secret key                        |
+| `DJANGO_DEBUG`             | Enable or disable debug mode             |
+| `DJANGO_ALLOWED_HOSTS`     | Comma-separated allowed hostnames        |
+| `CORS_ALLOWED_ORIGINS`     | Comma-separated allowed frontend origins |
+| `EVAL_ADMIN_USERNAME`      | Admin demo username                      |
+| `EVAL_ADMIN_PASSWORD`      | Admin demo password                      |
+| `EVAL_AUDITOR_USERNAME`    | Auditor demo username                    |
+| `EVAL_AUDITOR_PASSWORD`    | Auditor demo password                    |
+| `EVAL_TECHNICIAN_USERNAME` | Technician demo username                 |
+| `EVAL_TECHNICIAN_PASSWORD` | Technician demo password                 |
+| `SQLITE_PATH`              | Optional SQLite database file path       |
 
 The default demo usernames are:
 
@@ -126,46 +124,46 @@ All API endpoints below are relative to `/api/`.
 
 ### Authentication
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/login/` | Obtain access and refresh tokens |
-| POST | `/auth/token/refresh/` | Obtain a new access token |
-| POST | `/auth/logout/` | Blacklist a refresh token |
-| GET | `/auth/who-am-i/` | Get the authenticated user's details |
+| Method | Endpoint               | Description                          |
+| ------ | ---------------------- | ------------------------------------ |
+| POST   | `/auth/login/`         | Obtain access and refresh tokens     |
+| POST   | `/auth/token/refresh/` | Obtain a new access token            |
+| POST   | `/auth/logout/`        | Blacklist a refresh token            |
+| GET    | `/auth/who-am-i/`      | Get the authenticated user's details |
 
 ### Warehouse Operations
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/locations/` | List warehouse locations |
-| GET | `/pallets/` | List pallets |
-| POST | `/pallets/load/` | Load or reload a pallet |
-| POST | `/pallets/unload/` | Unload a pallet and return it to A1 |
-| GET | `/shuttle/` | Get shuttle status |
-| GET | `/warehouse_history/` | View warehouse occupancy history |
+| Method | Endpoint              | Description                         |
+| ------ | --------------------- | ----------------------------------- |
+| GET    | `/locations/`         | List warehouse locations            |
+| GET    | `/pallets/`           | List pallets                        |
+| POST   | `/pallets/load/`      | Load or reload a pallet             |
+| POST   | `/pallets/unload/`    | Unload a pallet and return it to A1 |
+| GET    | `/shuttle/`           | Get shuttle status                  |
+| GET    | `/warehouse_history/` | View warehouse occupancy history    |
 
 ### User Management
 
 All user-management endpoints require Admin access.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/users/` | List users |
-| POST | `/users/` | Create a user |
-| GET | `/users/<id>/` | Retrieve a user |
-| PUT/PATCH | `/users/<id>/` | Update a user |
-| DELETE | `/users/<id>/` | Delete a user |
+| Method    | Endpoint       | Description     |
+| --------- | -------------- | --------------- |
+| GET       | `/users/`      | List users      |
+| POST      | `/users/`      | Create a user   |
+| GET       | `/users/<id>/` | Retrieve a user |
+| PUT/PATCH | `/users/<id>/` | Update a user   |
+| DELETE    | `/users/<id>/` | Delete a user   |
 
 ## Authentication
 
-The API uses JSON Web Token (JWT) authentication through Simple JWT.
+The API uses JSON Web Token (JWT) authentication through Simple JWT, supporting access and refresh tokens with token blacklisting.
 
 ### Token Lifetimes
 
-| Token | Lifetime |
-|---|---|
-| Access token | 5 minutes |
-| Refresh token | 1 day |
+| Token         | Lifetime  |
+| ------------- | --------- |
+| Access token  | 5 minutes |
+| Refresh token | 1 day     |
 
 ### 1. Login
 
@@ -222,21 +220,19 @@ The refresh token is blacklisted and cannot be used to obtain new access tokens.
 
 The system supports three user roles:
 
-| Feature | Admin | Auditor | Technician |
-|---|---|---|---|
-| View warehouse map and locations | Yes | Yes | Yes |
-| View pallet details | Yes | Yes | Yes |
-| View shuttle status | Yes | Yes | Yes |
-| Load and unload pallets | Yes | No | Yes |
-| View occupancy history | Yes | Yes | No |
-| Manage users | Yes | No | No |
+| Feature                          | Admin | Auditor | Technician |
+| -------------------------------- | ----- | ------- | ---------- |
+| View warehouse map and locations | Yes   | Yes     | Yes        |
+| View pallet details              | Yes   | Yes     | Yes        |
+| View shuttle status              | Yes   | Yes     | Yes        |
+| Load and unload pallets          | Yes   | No      | Yes        |
+| View occupancy history           | Yes   | Yes     | No         |
+| Manage users                     | Yes   | No      | No         |
 
 Additional access-control rules:
 
 - Auditors have read-only access to warehouse information and occupancy history.
-- Technicians can perform pallet loading and unloading operations.
-- Only Admin users can create, update, view, and delete users.
-- An Admin cannot change their own role, deactivate their own account, or delete their own account.
+- An Admin cannot change their own role, deactivate their own account, or delete their own account. However, other Admins can change or delete other Admin accounts.
 
 ## Warehouse Layout
 
@@ -245,21 +241,12 @@ The warehouse uses a 5 × 5 grid containing 25 locations.
 - `A1` is the designated transfer location.
 - The remaining 24 locations are storage locations.
 - Each storage location can contain at most one active pallet.
-- Pallets are moved to the transfer location when unloaded.
 
 ## Pallet Operations
 
 ### Loading
 
-A pallet can be loaded into an available storage location.
-
-The API validates:
-
-- Pallet number uniqueness.
-- Barcode uniqueness.
-- Location validity.
-- Storage location availability.
-- Whether the pallet is already in the warehouse.
+A pallet can be loaded into an available storage location and its loaded_at timestamp is updated.
 
 ### Unloading
 
@@ -267,37 +254,25 @@ When a pallet is unloaded:
 
 - Its status changes to `UNLOADED`.
 - Its location is set to the transfer location `A1`.
-- Its unloading timestamp is recorded.
+- Its unloaded_at timestamp is recorded.
 
 ### Reloading
 
 An unloaded pallet can be loaded again using its existing pallet number and original barcode.
 
-The existing pallet record is reused rather than creating a duplicate record. Its location, product details, quantity, and loading timestamp are updated.
+The existing pallet record is reused rather than creating a duplicate record. Its location, product details, quantity, and loading timestamp are updated, setting unloaded_at to NULL.
 
 ## Occupancy History
 
 The system maintains daily snapshots of warehouse occupancy.
 
-To create the current day's occupancy snapshot:
+To create the current day's occupancy snapshot roll 1 day ahead:
 
 ```bash
 python manage.py create_occupancy_snapshot
 ```
 
-To generate seven days of demo occupancy history:
-
-```bash
-python manage.py create_occupancy_snapshot --demo
-```
-
-To update today's existing snapshot with the current actual occupancy:
-
-```bash
-python manage.py create_occupancy_snapshot --force
-```
-
-The snapshot command maintains a rolling history of up to seven days.
+For this a scheduler needs to be configured from backend hosted environment to trigger this command at a designated time everyday.
 
 ## Database Configuration
 
