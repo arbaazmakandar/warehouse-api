@@ -14,44 +14,49 @@ class Command(BaseCommand):
 
         with transaction.atomic():
 
-            # Avoid duplicate snapshots if the scheduler runs twice today
-            if OccupancyHistory.objects.filter(date=today).exists():
-                self.stdout.write(
-                    self.style.WARNING(
-                        f"Snapshot already exists for {today}. No changes made."
-                    )
-                )
-                return
-
             # Calculate current occupied storage locations
             occupied_count = (
                 Pallet.objects.filter(
                     status=Pallet.Status.IN_WAREHOUSE,
-                    location__location_type="STORAGE"
+                    location__location_type="STORAGE",
                 )
                 .values("location")
                 .distinct()
                 .count()
             )
 
-            # Keep room for today's snapshot
-            while OccupancyHistory.objects.count() >= 7:
+            # Create today's snapshot only if it doesn't already exist
+            snapshot, created = OccupancyHistory.objects.get_or_create(
+                date=today,
+                defaults={"occupied_count": occupied_count},
+            )
+
+            if created:
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Snapshot created for {today}. "
+                        f"Occupied locations: {snapshot.occupied_count}"
+                    )
+                )
+            else:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"Snapshot already exists for {today}. "
+                        "Preserving the existing snapshot."
+                    )
+                )
+
+            # Retain only the latest seven snapshots
+            while OccupancyHistory.objects.count() > 7:
                 oldest_snapshot = OccupancyHistory.objects.order_by(
                     "date"
                 ).first()
 
                 oldest_snapshot.delete()
 
-            # Create today's snapshot
-            snapshot = OccupancyHistory.objects.create(
-                date=today,
-                occupied_count=occupied_count
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Total history records: "
+                    f"{OccupancyHistory.objects.count()}"
+                )
             )
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Snapshot created for {snapshot.date}. "
-                f"Occupied locations: {snapshot.occupied_count}. "
-                f"Total history records: {OccupancyHistory.objects.count()}"
-            )
-        )
