@@ -19,10 +19,7 @@ class Command(BaseCommand):
                 Pallet.objects.filter(
                     status=Pallet.Status.IN_WAREHOUSE,
                     location__location_type="STORAGE",
-                )
-                .values("location")
-                .distinct()
-                .count()
+                ).count()
             )
 
             # Create today's snapshot only if it doesn't already exist
