@@ -192,7 +192,7 @@ class Command(BaseCommand):
         # 6. Create seven days of sample history
         today = timezone.localdate()
 
-        sample_occupancy = [0, 12, 14, 15, 17, 18, 5]
+        sample_occupancy = [10, 12, 14, 15, 17, 18, 5]
 
         # Clear existing occupancy history to avoid duplication
         OccupancyHistory.objects.all().delete()
@@ -200,13 +200,13 @@ class Command(BaseCommand):
         for days_ago, occupied_count in enumerate(sample_occupancy):
             snapshot_date = today - timedelta(days=days_ago)
 
-            # Today's value must reflect the actual warehouse state
-            if snapshot_date == today:
-                occupied_count = Pallet.objects.filter(status=Pallet.Status.IN_WAREHOUSE).count()
-
             OccupancyHistory.objects.get_or_create(
                 date=snapshot_date,
                 occupied_count=occupied_count,
+            )
+
+            self.stdout.write(
+                f"History Snapshot: {snapshot_date} with {occupied_count} occupied pallets"
             )
 
         self.stdout.write(
