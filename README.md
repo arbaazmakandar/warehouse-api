@@ -58,7 +58,7 @@ Required environment variables:
 | -------------------------- | ---------------------------------------- |
 | `DJANGO_SECRET_KEY`        | Django secret key                        |
 | `DJANGO_DEBUG`             | Enable or disable debug mode             |
-| `DJANGO_ALLOWED_HOSTS`     | Comma-separated allowed hostnames        |
+| `DJANGO_ALLOWED_HOSTS`     | Comma-separated allowed backend origins  |
 | `CORS_ALLOWED_ORIGINS`     | Comma-separated allowed frontend origins |
 | `EVAL_ADMIN_USERNAME`      | Admin demo username                      |
 | `EVAL_ADMIN_PASSWORD`      | Admin demo password                      |
