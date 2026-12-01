@@ -53,9 +53,11 @@ class Command(BaseCommand):
                     f"Missing environment variable: {password_variable}"
                 )
 
-
-
-
+            if not 12 <= len(password) <= 128 or any(c.isspace() for c in password):
+                raise CommandError(
+                    f"{password_variable} must contain 12–128 characters "
+                    "and no whitespace."
+                )
 
         # 2. Create all warehouse locations
         for column in "ABCDE":
@@ -111,10 +113,10 @@ class Command(BaseCommand):
                 },
             )
 
-            self.stdout.write(
-                f"{'Created' if created else 'Existing'} demo shuttle: "
-                f"{identifier} ({status})"
-            )
+        self.stdout.write(
+            f"{'Created' if created else 'Existing'} demo shuttle: "
+            f"{shuttle.identifier}"
+        )
 
         # 5. Create five demo pallets in available locations
         demo_pallets = [
@@ -187,16 +189,20 @@ class Command(BaseCommand):
                 f"Created demo pallet: {pallet_number} at {location_code}"
             )
 
-        # 6. Create seven days of sample history without overwriting records
+        # 6. Create seven days of sample history
         today = timezone.localdate()
 
-        sample_occupancy = [10, 12, 14, 15, 17, 18, 5]
+        sample_occupancy = [0, 12, 14, 15, 17, 18, 5]
+
+        # Clear existing occupancy history to avoid duplication
+        OccupancyHistory.objects.all().delete()
 
         for days_ago, occupied_count in enumerate(sample_occupancy):
             snapshot_date = today - timedelta(days=days_ago)
 
-            if OccupancyHistory.objects.filter(date=snapshot_date).exists():
-                continue
+            # Today's value must reflect the actual warehouse state
+            if snapshot_date == today:
+                occupied_count = Pallet.objects.filter(status=Pallet.Status.IN_WAREHOUSE).count()
 
             OccupancyHistory.objects.get_or_create(
                 date=snapshot_date,
