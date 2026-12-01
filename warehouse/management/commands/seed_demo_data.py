@@ -58,22 +58,7 @@ class Command(BaseCommand):
                     f"{password_variable} must contain 12–128 characters "
                     "and no whitespace."
                 )
-
-        # 2. Create all warehouse locations
-        for column in "ABCDE":
-            for row in range(1, 6):
-                code = f"{column}{row}"
-                location_type = "TRANSFER" if code == "A1" else "STORAGE"
-
-                Location.objects.get_or_create(
-                    column=column,
-                    row=row,
-                    defaults={"location_type": location_type},
-                )
-
-        self.stdout.write(self.style.SUCCESS("Warehouse locations verified."))
-
-        # 3. Create or update demo users
+        # 2. Create or update demo users
         for username, role, password_variable in demo_users:
             user, created = User.objects.update_or_create(
                 username=username,
@@ -91,6 +76,21 @@ class Command(BaseCommand):
 
             action = "Created" if created else "Updated"
             self.stdout.write(f"{action} demo user: {username}")
+
+        # 3. Create all warehouse locations
+        for column in "ABCDE":
+            for row in range(1, 6):
+                code = f"{column}{row}"
+                location_type = "TRANSFER" if code == "A1" else "STORAGE"
+
+                Location.objects.get_or_create(
+                    column=column,
+                    row=row,
+                    defaults={"location_type": location_type},
+                )
+
+        self.stdout.write(self.style.SUCCESS("Warehouse locations verified."))
+
 
         # 4. Create demo shuttles without duplicating them
         demo_shuttles = [
